@@ -1,0 +1,1 @@
+OLY training tracker. Single HTML file app. No build step. Deploy via GitHub Pages.
