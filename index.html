@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>OLY</title><!-- v20260616-002454 -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+/* ── DARK (default) ── */
+:root {
+  --bg: #0a0a0a;
+  --surface: #141414;
+  --card: #1c1c1c;
+  --card2: #222;
+  --border: #2a2a2a;
+  --border2: #333;
+  --gold: #c8a84b;
+  --gold-text: #e8c96a;
+  --red: #c0392b;
+  --blue: #2e86ab;
+  --green: #27ae60;
+  --purple: #8e44ad;
+  --teal: #1abc9c;
+  --orange: #e67e22;
+  --fg: #f0ede6;
+  --fg2: #ccc;
+  --muted: #666;
+  --input-bg: #0e0e0e;
+  --shoulder-bg: rgba(192,57,43,0.1);
+  --shoulder-text: #e88888;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --mode-icon: '☀️';
+}
+
+/* ── LIGHT ── */
+body.light {
+  --bg: #f4f1eb;
+  --surface: #ede9e1;
+  --card: #fff;
+  --card2: #f9f7f3;
+  --border: #ddd;
+  --border2: #ccc;
+  --gold: #a8782a;
+  --gold-text: #7a5510;
+  --red: #b03020;
+  --blue: #1a6a8a;
+  --green: #1e8a4a;
+  --purple: #6a2a8a;
+  --teal: #128a70;
+  --orange: #b05c0e;
+  --fg: #1a1a1a;
+  --fg2: #444;
+  --muted: #888;
+  --input-bg: #f0ede6;
+  --shoulder-bg: rgba(176,48,32,0.07);
+  --shoulder-text: #b03020;
+  --mode-icon: '🌙';
+}
+
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body { background:var(--bg); color:var(--fg); font-family:'DM Sans',sans-serif; font-weight:400; height:100%; overflow:hidden; transition: background 0.2s, color 0.2s; }
+body { display:flex; flex-direction:column; }
+
+.screen { display:none; flex:1; min-height:0; flex-direction:column; overflow:hidden; }
+.screen.active { display:flex; }
+.scroll-body { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+
+/* ── TOP BAR ── */
+.top-bar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:52px 20px 12px;
+  flex-shrink:0;
+}
+.top-bar-title { font-family:'Bebas Neue',sans-serif; font-size:32px; color:var(--gold); letter-spacing:1px; line-height:1; }
+.top-bar-sub { font-size:11px; color:var(--muted); margin-top:2px; }
+.mode-btn {
+  width:38px; height:38px; border-radius:50%;
+  background:var(--card); border:1px solid var(--border);
+  font-size:18px; cursor:pointer; display:flex; align-items:center; justify-content:center;
+  flex-shrink:0;
+}
+.mode-btn:active { opacity:0.6; }
+
+/* ── HOME ── */
+.stats-strip { display:grid; grid-template-columns:repeat(4,1fr); margin:0 20px; border:1px solid var(--border); }
+.stat-item { padding:12px 8px; border-right:1px solid var(--border); text-align:center; }
+.stat-item:last-child { border-right:none; }
+.stat-val { font-family:'Bebas Neue',sans-serif; font-size:20px; color:var(--gold); display:block; line-height:1; }
+.stat-label { font-size:8px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-top:3px; display:block; }
+.progress-bar-wrap { margin:10px 20px 0; height:2px; background:var(--border); }
+.progress-bar-fill { height:100%; background:var(--gold); transition:width 0.4s ease; }
+.shoulder-banner { margin:12px 20px 0; padding:10px 14px; background:var(--shoulder-bg); border-left:3px solid var(--red); font-size:11px; color:var(--shoulder-text); line-height:1.6; }
+
+/* week grid */
+.week-grid { padding:16px 20px 0; }
+.week-grid-label { font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:var(--muted); margin-bottom:10px; }
+.weeks-list { display:flex; flex-direction:column; gap:8px; padding-bottom:24px; }
+.week-row { display:flex; align-items:stretch; gap:8px; }
+.week-label-col { width:48px; display:flex; align-items:center; justify-content:center; background:var(--card); border:1px solid var(--border); flex-shrink:0; }
+.week-num { font-family:'Bebas Neue',sans-serif; font-size:13px; letter-spacing:1px; writing-mode:vertical-lr; transform:rotate(180deg); color:var(--muted); }
+.week-num.gold { color:var(--gold); }
+.week-num.red  { color:var(--red); }
+.week-num.green{ color:var(--green); }
+.week-num.blue { color:var(--blue); }
+.days-cols { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; flex:1; }
+.day-btn { padding:10px 6px; background:var(--card); border:1px solid var(--border); cursor:pointer; text-align:center; position:relative; transition:all 0.15s; -webkit-appearance:none; color:var(--fg); }
+.day-btn:active { opacity:0.7; transform:scale(0.97); }
+.day-btn.done { border-color:rgba(39,174,96,0.5); background:rgba(39,174,96,0.07); }
+.day-btn.done::after { content:'✓'; position:absolute; top:4px; right:5px; font-size:9px; color:var(--green); }
+.day-btn-day { font-size:8px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); display:block; margin-bottom:3px; }
+.day-btn-title { font-size:9px; font-weight:600; color:var(--fg); display:block; line-height:1.3; }
+.day-btn-accent { display:block; width:18px; height:2px; margin:5px auto 0; }
+.week-row.deload .day-btn-title { color:var(--green); }
+
+/* ── SESSION ── */
+.session-header { padding:52px 20px 14px; border-bottom:1px solid var(--border); flex-shrink:0; }
+.back-btn { display:flex; align-items:center; gap:6px; background:none; border:none; color:var(--gold); font-family:'DM Sans',sans-serif; font-size:13px; cursor:pointer; margin-bottom:10px; padding:0; }
+.session-week-tag { font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+.session-title { font-family:'Bebas Neue',sans-serif; font-size:30px; line-height:1; letter-spacing:1px; }
+.session-focus-row { display:flex; align-items:center; justify-content:space-between; margin-top:6px; }
+.session-focus { font-size:12px; color:var(--fg2); font-weight:300; }
+.intensity-chip { font-size:9px; letter-spacing:1.5px; text-transform:uppercase; padding:3px 8px; border:1px solid; font-weight:600; }
+.session-note-box { margin:12px 20px 4px; padding:10px 14px; border-left:3px solid var(--gold); font-size:12px; color:var(--fg2); line-height:1.7; flex-shrink:0; }
+.shoulder-mini { margin:0 20px 10px; padding:8px 14px; background:var(--shoulder-bg); border-left:3px solid var(--red); font-size:11px; color:var(--shoulder-text); line-height:1.5; flex-shrink:0; }
+
+/* exercises */
+.exercise-list { padding:10px 20px 100px; }
+.cat-divider { display:flex; align-items:center; gap:8px; margin:18px 0 8px; }
+.cat-divider:first-child { margin-top:0; }
+.cat-pill { font-size:9px; letter-spacing:2px; text-transform:uppercase; font-weight:700; padding:3px 8px; }
+.cat-line { flex:1; height:1px; background:var(--border); }
+.cat-SHOULDER { background:rgba(160,100,200,0.2); color:#a064c8; }
+.cat-SNATCH   { background:rgba(200,168,75,0.2);  color:var(--gold); }
+.cat-CLEAN    { background:rgba(192,57,43,0.2);   color:var(--red); }
+.cat-JERK     { background:rgba(240,164,0,0.2);   color:#e09020; }
+.cat-SQUAT    { background:rgba(46,134,171,0.2);  color:var(--blue); }
+.cat-PULL     { background:rgba(26,188,156,0.2);  color:var(--teal); }
+.cat-PUSH     { background:rgba(230,126,34,0.2);  color:var(--orange); }
+.cat-CORE     { background:rgba(142,68,173,0.2);  color:var(--purple); }
+.cat-RECOMP   { background:rgba(39,174,96,0.2);   color:var(--green); }
+.cat-ACCESSORY{ background:rgba(100,100,100,0.2); color:var(--muted); }
+.ex-card { background:var(--card); margin-bottom:8px; border-left:3px solid var(--border2); overflow:hidden; }
+.ex-card.cat-SHOULDER-card { border-left-color:#a064c8; }
+.ex-card.cat-SNATCH-card   { border-left-color:var(--gold); }
+.ex-card.cat-CLEAN-card    { border-left-color:var(--red); }
+.ex-card.cat-JERK-card     { border-left-color:#e09020; }
+.ex-card.cat-SQUAT-card    { border-left-color:var(--blue); }
+.ex-card.cat-PULL-card     { border-left-color:var(--teal); }
+.ex-card.cat-PUSH-card     { border-left-color:var(--orange); }
+.ex-card.cat-CORE-card     { border-left-color:var(--purple); }
+.ex-card.cat-RECOMP-card   { border-left-color:var(--green); }
+.ex-card.cat-ACCESSORY-card{ border-left-color:var(--muted); }
+.ex-top { padding:10px 12px 8px; }
+.ex-name { font-size:13px; font-weight:600; color:var(--fg); line-height:1.3; }
+.ex-tip { font-size:11px; color:var(--muted); margin-top:2px; font-style:italic; line-height:1.5; }
+.ex-prescribed { display:flex; gap:14px; margin-top:7px; }
+.ex-pill { display:flex; flex-direction:column; gap:1px; }
+.ex-pill-label { font-size:8px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); }
+.ex-pill-val { font-family:'Bebas Neue',sans-serif; font-size:17px; line-height:1; color:var(--gold); }
+.ex-pill-val.small { font-size:13px; }
+.ex-load-tag { font-size:11px; color:var(--gold-text); margin-top:1px; font-weight:300; }
+.ex-input-row { display:flex; border-top:1px solid var(--border); }
+.ex-input-group { flex:1; display:flex; flex-direction:column; border-right:1px solid var(--border); }
+.ex-input-group:last-child { border-right:none; }
+.ex-input-label { font-size:8px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); padding:5px 10px 1px; }
+.ex-input { background:none; border:none; font-family:'Bebas Neue',sans-serif; font-size:20px; color:var(--fg); padding:2px 10px 8px; width:100%; outline:none; -webkit-appearance:none; }
+.ex-input::placeholder { color:var(--border2); font-size:16px; }
+.ex-input:focus { color:var(--gold); }
+.ex-notes-input { background:none; border:none; font-family:'DM Sans',sans-serif; font-size:12px; color:var(--fg2); padding:2px 10px 8px; width:100%; outline:none; -webkit-appearance:none; }
+.ex-notes-input::placeholder { color:var(--border2); }
+
+.done-btn-wrap { position:fixed; bottom:0; left:0; right:0; padding:14px 20px calc(14px + var(--safe-bottom)); background:linear-gradient(to top, var(--bg) 70%, transparent); }
+.done-btn { width:100%; padding:15px; background:var(--gold); border:none; font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px; color:#0a0a0a; cursor:pointer; transition:opacity 0.15s; }
+.done-btn:active { opacity:0.8; }
+
+/* ── ACTIVITY TAB ── */
+.activity-header { flex-shrink:0; border-bottom:1px solid var(--border); }
+.week-switcher { display:flex; overflow-x:auto; scrollbar-width:none; border-bottom:1px solid var(--border); }
+.week-switcher::-webkit-scrollbar { display:none; }
+.wsw-btn { flex-shrink:0; padding:10px 14px; background:none; border:none; font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; font-family:'DM Sans',sans-serif; white-space:nowrap; }
+.wsw-btn.active { color:var(--gold); border-bottom-color:var(--gold); }
+
+/* daily cards */
+.activity-scroll { padding:14px 20px 100px; display:flex; flex-direction:column; gap:10px; }
+.day-card { background:var(--card); border:1px solid var(--border); overflow:hidden; }
+.day-card-header { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-bottom:1px solid var(--border); }
+.day-card-name { font-family:'Bebas Neue',sans-serif; font-size:16px; letter-spacing:1px; }
+.day-card-date { font-size:10px; color:var(--muted); }
+.day-card-badge { font-size:9px; letter-spacing:1.5px; text-transform:uppercase; padding:3px 8px; font-weight:700; }
+.badge-gym   { background:rgba(200,168,75,0.2); color:var(--gold); }
+.badge-run   { background:rgba(39,174,96,0.2);  color:var(--green); }
+.badge-steps { background:rgba(46,134,171,0.15); color:var(--blue); }
+.badge-rest  { background:rgba(100,100,100,0.15); color:var(--muted); }
+
+/* activity log rows */
+.act-log-row { display:flex; align-items:stretch; border-bottom:1px solid var(--border); }
+.act-log-row:last-child { border-bottom:none; }
+.act-log-label { font-size:11px; color:var(--muted); padding:10px 12px; width:110px; flex-shrink:0; display:flex; align-items:center; }
+.act-log-input { flex:1; background:none; border:none; font-family:'DM Sans',sans-serif; font-size:13px; color:var(--fg); padding:10px 12px; outline:none; -webkit-appearance:none; }
+.act-log-input::placeholder { color:var(--border2); }
+.act-log-unit { font-size:11px; color:var(--muted); padding:10px 12px 10px 0; display:flex; align-items:center; }
+.act-tick { display:flex; align-items:center; gap:10px; padding:10px 14px; }
+.act-tick-label { font-size:12px; color:var(--fg2); flex:1; }
+.tick-btn { width:28px; height:28px; border-radius:50%; border:2px solid var(--border); background:none; cursor:pointer; font-size:14px; display:flex; align-items:center; justify-content:center; transition:all 0.15s; flex-shrink:0; }
+.tick-btn.ticked { background:var(--green); border-color:var(--green); }
+.tick-btn:active { transform:scale(0.9); }
+
+/* step progress ring */
+.steps-section { padding:14px 14px 0; }
+.steps-display { display:flex; align-items:center; gap:14px; margin-bottom:12px; }
+.steps-ring-wrap { position:relative; width:60px; height:60px; flex-shrink:0; }
+.steps-ring-wrap svg { transform:rotate(-90deg); }
+.steps-ring-bg { fill:none; stroke:var(--border2); stroke-width:5; }
+.steps-ring-fill { fill:none; stroke:var(--blue); stroke-width:5; stroke-linecap:round; transition:stroke-dashoffset 0.4s; }
+.steps-ring-text { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'Bebas Neue',sans-serif; font-size:13px; color:var(--blue); }
+.steps-info { flex:1; }
+.steps-big { font-family:'Bebas Neue',sans-serif; font-size:28px; color:var(--fg); line-height:1; }
+.steps-goal { font-size:11px; color:var(--muted); margin-top:2px; }
+
+/* run section */
+.run-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--border); border-top:1px solid var(--border); }
+.run-stat-cell { background:var(--card); padding:10px 12px; }
+.run-stat-label { font-size:8px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); display:block; margin-bottom:3px; }
+.run-stat-input { background:none; border:none; font-family:'Bebas Neue',sans-serif; font-size:20px; color:var(--green); width:100%; outline:none; -webkit-appearance:none; }
+.run-stat-input::placeholder { color:var(--border2); }
+.run-stat-unit { font-size:10px; color:var(--muted); display:block; margin-top:1px; }
+
+/* week summary strip */
+.week-summary { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; padding:14px 20px 0; }
+.wsum-cell { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.wsum-day { font-size:8px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); }
+.wsum-dot { width:8px; height:8px; border-radius:50%; background:var(--border2); transition:background 0.2s; }
+.wsum-dot.gym   { background:var(--gold); }
+.wsum-dot.run   { background:var(--green); }
+.wsum-dot.steps { background:var(--blue); }
+.wsum-dot.rest  { background:var(--border2); }
+
+/* ── PROGRESS ── */
+.tracker-row { display:flex; flex-direction:column; margin-bottom:18px; }
+.tracker-lift-name { font-size:12px; font-weight:600; color:var(--fg); margin-bottom:7px; display:flex; align-items:center; gap:8px; }
+.tracker-lift-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+.tracker-weeks { display:grid; grid-template-columns:repeat(6,1fr); gap:3px; }
+.tracker-week-cell { display:flex; flex-direction:column; gap:2px; }
+.tracker-wk-label { font-size:8px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); text-align:center; }
+.tracker-wk-input { background:var(--card); border:1px solid var(--border); font-family:'Bebas Neue',sans-serif; font-size:15px; color:var(--gold); text-align:center; padding:7px 4px; width:100%; outline:none; -webkit-appearance:none; border-radius:0; border-top-width:3px; }
+.tracker-wk-input:focus { border-color:var(--gold); }
+.tracker-wk-input::placeholder { color:var(--border2); font-size:11px; }
+.tracker-divider { height:1px; background:var(--border); margin:4px 0 18px; }
+
+/* ── BOTTOM NAV ── */
+.bottom-nav { display:flex; border-top:1px solid var(--border); background:var(--surface); padding-bottom:var(--safe-bottom); flex-shrink:0; position:relative; z-index:10; }
+.nav-btn { flex:1; display:flex; flex-direction:column; align-items:center; padding:9px 4px 7px; background:none; border:none; cursor:pointer; gap:3px; }
+.nav-btn:active { opacity:0.6; }
+.nav-icon { font-size:19px; }
+.nav-label { font-size:9px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); font-family:'DM Sans',sans-serif; }
+.nav-btn.active .nav-label { color:var(--gold); }
+
+/* ── TOAST ── */
+.toast { position:fixed; top:56px; left:50%; transform:translateX(-50%) translateY(-20px); background:var(--green); color:#fff; font-size:13px; font-weight:600; padding:10px 20px; opacity:0; transition:all 0.3s; pointer-events:none; z-index:999; white-space:nowrap; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* section label */
+.section-label { font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:var(--muted); padding:16px 20px 8px; }
+.lift-tracker { padding:0 20px 20px; }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ══════════ HOME ══════════ -->
+<div class="screen active" id="home">
+  <div class="top-bar">
+    <div>
+      <div class="top-bar-title">OLY</div>
+      <div class="top-bar-sub">57–58 kg · 5′1″ · M/W/F · 6-Week Block</div>
+    </div>
+    <button class="mode-btn" onclick="toggleMode()" id="mode-btn">☀️</button>
+  </div>
+
+  <div class="scroll-body">
+    <div class="stats-strip">
+      <div class="stat-item"><span class="stat-val">25</span><span class="stat-label">Snatch</span></div>
+      <div class="stat-item"><span class="stat-val">35</span><span class="stat-label">C&J</span></div>
+      <div class="stat-item"><span class="stat-val" id="done-count">0</span><span class="stat-label">Sessions</span></div>
+      <div class="stat-item"><span class="stat-val" id="streak-count">0</span><span class="stat-label">Streak🔥</span></div>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="home-progress" style="width:0%"></div></div>
+    <div class="shoulder-banner">⚠ Shoulder: CARs → pull-aparts → face pulls → wall slides before every overhead movement</div>
+    <div class="week-grid">
+      <div class="week-grid-label">Gym sessions</div>
+      <div class="weeks-list" id="weeks-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SESSION ══════════ -->
+<div class="screen" id="session">
+  <div class="session-header">
+    <button class="back-btn" onclick="goHome()">← Back</button>
+    <div class="session-week-tag" id="s-week-tag"></div>
+    <div class="session-title" id="s-title"></div>
+    <div class="session-focus-row">
+      <div class="session-focus" id="s-focus"></div>
+      <div class="intensity-chip" id="s-chip"></div>
+    </div>
+  </div>
+  <div class="scroll-body" id="session-scroll">
+    <div class="session-note-box" id="s-note"></div>
+    <div class="shoulder-mini">⚠ Complete full shoulder warm-up before any overhead work. Stop if it clicks.</div>
+    <div class="exercise-list" id="exercise-list"></div>
+  </div>
+  <div class="done-btn-wrap">
+    <button class="done-btn" id="done-btn" onclick="markDone()">MARK SESSION DONE ✓</button>
+  </div>
+</div>
+
+<!-- ══════════ ACTIVITY ══════════ -->
+<div class="screen" id="activity">
+  <div class="activity-header">
+    <div class="top-bar" style="padding-bottom:8px">
+      <div>
+        <div class="top-bar-title">Activity</div>
+        <div class="top-bar-sub">Running · Steps · Daily log</div>
+      </div>
+      <button class="mode-btn" onclick="toggleMode()" id="mode-btn-act">☀️</button>
+    </div>
+    <div class="week-switcher" id="week-switcher"></div>
+  </div>
+  <div class="scroll-body">
+    <div class="week-summary" id="week-summary"></div>
+    <div class="section-label">This week</div>
+    <div class="activity-scroll" id="activity-scroll"></div>
+  </div>
+</div>
+
+<!-- ══════════ PROGRESS ══════════ -->
+<div class="screen" id="progress">
+  <div class="top-bar">
+    <div>
+      <div class="top-bar-title">Progress</div>
+      <div class="top-bar-sub">Top working weight each week</div>
+    </div>
+    <button class="mode-btn" onclick="toggleMode()" id="mode-btn-prog">☀️</button>
+  </div>
+  <div class="scroll-body">
+    <div class="lift-tracker" id="lift-tracker"></div>
+  </div>
+</div>
+
+<!-- ══════════ BOTTOM NAV ══════════ -->
+<div class="bottom-nav" id="bottom-nav">
+  <button class="nav-btn active" onclick="showTab('home',this)">
+    <span class="nav-icon">🏋️</span><span class="nav-label">Program</span>
+  </button>
+  <button class="nav-btn" onclick="showTab('activity',this)">
+    <span class="nav-icon">🏃</span><span class="nav-label">Activity</span>
+  </button>
+  <button class="nav-btn" onclick="showTab('progress',this)">
+    <span class="nav-icon">📈</span><span class="nav-label">Progress</span>
+  </button>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════
+const SHOULDER_WU = [
+  {name:"Banded Shoulder CARs",  cat:"SHOULDER",sets:"2",reps:"5 ea", load:"Light band",  tip:"Controlled articular rotation — slow and full range"},
+  {name:"Band Pull-Aparts",      cat:"SHOULDER",sets:"2",reps:"20",   load:"Band",         tip:"Retract scapula fully. Key for overhead stability."},
+  {name:"Face Pulls",            cat:"SHOULDER",sets:"2",reps:"15",   load:"Band/cable",   tip:"External rotation at end range — don't rush"},
+  {name:"Wall Slides",           cat:"SHOULDER",sets:"1",reps:"10",   load:"Bodyweight",   tip:"Arms on wall, slide overhead. Feel the serratus."},
+];
+
+const SESSIONS = {
+  "1-1":{week:1,day:1,dayName:"Monday",title:"Snatch Day",accent:"#c8a84b",accentDim:"rgba(200,168,75,0.1)",intensity:"60–68%",note:"First session back after 2 weeks off. Everything will feel heavier — that's normal. Conservative loads, prioritise positions. Shoulder warm-up is non-negotiable.",exercises:[...SHOULDER_WU,{name:"Tall Muscle Snatch",cat:"SNATCH",sets:"3",reps:"5",load:"Empty bar / PVC",tip:"High pull focus — feel the turnover"},{name:"Power Snatch",cat:"SNATCH",sets:"4",reps:"3",load:"15–17 kg",tip:"Catch above parallel. No full snatch yet. Stop if shoulder pings."},{name:"Snatch Pull",cat:"SNATCH",sets:"3",reps:"4",load:"18–20 kg (80–85%)",tip:"Steady pull, powerful hip extension"},{name:"Back Squat",cat:"SQUAT",sets:"3",reps:"6",load:"60–65% of BS",tip:"Easy comeback squat — not a test"},{name:"Chest-Supported DB Row",cat:"PULL",sets:"3",reps:"12",load:"Moderate DBs",tip:"Chest on bench removes lower back load."},{name:"Band Pull-Apart (superset)",cat:"PULL",sets:"2",reps:"15",load:"Band",tip:"Superset with rows — no rest between"},{name:"Seated DB Shoulder Press",cat:"PUSH",sets:"3",reps:"10",load:"Light-moderate DBs",tip:"Seated = safer for shoulder."},{name:"Dead Bug",cat:"CORE",sets:"3",reps:"8 ea",load:"Bodyweight",tip:"Lower back stays flat. Slow."},{name:"Plank",cat:"CORE",sets:"3",reps:"30 s",load:"Bodyweight",tip:"Squeeze glutes and brace hard"}]},
+  "1-2":{week:1,day:2,dayName:"Wednesday",title:"Clean & Jerk Day",accent:"#c0392b",accentDim:"rgba(192,57,43,0.08)",intensity:"60–68%",note:"Push press only today — no split jerk yet. Coming back from a break, the jerk position needs warm-up time before loading.",exercises:[...SHOULDER_WU,{name:"Hang Power Clean",cat:"CLEAN",sets:"3",reps:"3",load:"21–24 kg (60–68%)",tip:"From above knee. Re-groove elbow speed."},{name:"Power Clean",cat:"CLEAN",sets:"3",reps:"3",load:"21–24 kg (60–68%)",tip:"Full extension before pulling under"},{name:"Push Press",cat:"JERK",sets:"3",reps:"5",load:"21–24 kg (60–68% C&J)",tip:"No split jerk yet. Control the descent."},{name:"Clean Pull",cat:"CLEAN",sets:"3",reps:"4",load:"28–30 kg (80–86%)",tip:""},{name:"Front Squat",cat:"SQUAT",sets:"3",reps:"5",load:"21–24 kg (60–68% C&J)",tip:"Upright torso, elbows high"},{name:"Lat Pulldown or Pull-Up",cat:"PULL",sets:"3",reps:"10",load:"Moderate",tip:"Full hang to chin over bar."},{name:"Seated Cable Row",cat:"PULL",sets:"3",reps:"12",load:"Moderate",tip:"Elbows tight. Squeeze at the end."},{name:"Push-Up (controlled)",cat:"PUSH",sets:"3",reps:"10",load:"Bodyweight",tip:"Shoulders packed. Elbows 45°. Slow descent."},{name:"Hollow Body Hold",cat:"CORE",sets:"3",reps:"20 s",load:"Bodyweight",tip:"Lower back pressed to floor. Point toes."},{name:"Pallof Press",cat:"CORE",sets:"3",reps:"10 ea",load:"Band/cable",tip:"Anti-rotation. Brace hard before pressing."}]},
+  "1-3":{week:1,day:3,dayName:"Friday",title:"Strength + Accessory",accent:"#2e86ab",accentDim:"rgba(46,134,171,0.08)",intensity:"62–70%",note:"Strength focus today. Bulgarian split squats and farmer's carries are your main recomp drivers — don't rush through them.",exercises:[...SHOULDER_WU,{name:"Snatch from Hang",cat:"SNATCH",sets:"3",reps:"3",load:"15–17 kg (60–68%)",tip:"Review Monday positions at light load"},{name:"Clean & Push Jerk",cat:"CLEAN",sets:"3",reps:"2+2",load:"21–24 kg (60–68%)",tip:"Clean into push jerk combo. No split yet."},{name:"Back Squat",cat:"SQUAT",sets:"4",reps:"5",load:"62–68% of BS",tip:"Main strength builder this session"},{name:"DB Row (heavy)",cat:"PULL",sets:"3",reps:"10 ea",load:"Heavy DBs",tip:"Brace hard. Full range of motion."},{name:"Face Pull + Ext Rotation",cat:"PULL",sets:"2",reps:"15",load:"Cable/band",tip:"Two-in-one shoulder health movement"},{name:"DB Incline Press",cat:"PUSH",sets:"3",reps:"10",load:"Light-moderate DBs",tip:"Slight incline. Safer angle for shoulder."},{name:"Tricep Pushdown",cat:"PUSH",sets:"2",reps:"15",load:"Cable/band",tip:"Elbow health + lockout strength for jerk"},{name:"Bulgarian Split Squat",cat:"RECOMP",sets:"3",reps:"10 ea",load:"BW or light DBs",tip:"Rear foot elevated. Slow eccentric."},{name:"Farmer's Carry",cat:"RECOMP",sets:"3",reps:"30 m",load:"Moderate DBs",tip:"Tall posture. Don't let shoulders roll."},{name:"Ab Wheel Rollout",cat:"CORE",sets:"3",reps:"8",load:"Bodyweight",tip:"Roll out slowly. Keep core braced."}]},
+  "2-1":{week:2,day:1,dayName:"Monday",title:"Snatch Day",accent:"#c8a84b",accentDim:"rgba(200,168,75,0.1)",intensity:"65–73%",note:"Up from last week — same structure, slightly more load. Should still feel manageable with 2–3 reps in reserve on every set.",exercises:[...SHOULDER_WU,{name:"Tall Muscle Snatch",cat:"SNATCH",sets:"3",reps:"5",load:"Empty bar / PVC",tip:""},{name:"Power Snatch",cat:"SNATCH",sets:"5",reps:"3",load:"16–18 kg (65–73%)",tip:"Still power only. Quality catch position."},{name:"Snatch Pull",cat:"SNATCH",sets:"4",reps:"4",load:"20–21 kg (80–84%)",tip:""},{name:"Back Squat",cat:"SQUAT",sets:"4",reps:"6",load:"65–70% of BS",tip:""},{name:"Chest-Supported DB Row",cat:"PULL",sets:"3",reps:"12",load:"Moderate-heavy",tip:"Progress load from Week 1"},{name:"Pull-Up or Lat Pulldown",cat:"PULL",sets:"3",reps:"8",load:"BW / moderate",tip:""},{name:"Seated DB Shoulder Press",cat:"PUSH",sets:"3",reps:"10",load:"Slightly heavier than Wk1",tip:""},{name:"Push-Up",cat:"PUSH",sets:"2",reps:"12",load:"Bodyweight",tip:""},{name:"Dead Bug",cat:"CORE",sets:"3",reps:"10 ea",load:"Bodyweight",tip:""},{name:"Copenhagen Plank",cat:"CORE",sets:"2",reps:"20 s ea",load:"Bodyweight",tip:"Side plank, top leg on bench. Adductor + core."}]},
+  "2-2":{week:2,day:2,dayName:"Wednesday",title:"Clean & Jerk Day",accent:"#c0392b",accentDim:"rgba(192,57,43,0.08)",intensity:"65–73%",note:"Slightly heavier than Week 1. Rack position should feel more natural. Still push press — split jerk comes in Week 3.",exercises:[...SHOULDER_WU,{name:"Hang Power Clean",cat:"CLEAN",sets:"4",reps:"3",load:"23–26 kg (65–74%)",tip:""},{name:"Power Clean",cat:"CLEAN",sets:"4",reps:"3",load:"23–26 kg (65–74%)",tip:""},{name:"Push Press",cat:"JERK",sets:"4",reps:"5",load:"23–25 kg (65–72% C&J)",tip:""},{name:"Clean Pull",cat:"CLEAN",sets:"3",reps:"5",load:"30–31 kg (86–89%)",tip:""},{name:"Front Squat",cat:"SQUAT",sets:"3",reps:"5",load:"23–26 kg (65–74% C&J)",tip:""},{name:"Lat Pulldown",cat:"PULL",sets:"3",reps:"10",load:"Moderate",tip:""},{name:"Seated Cable Row",cat:"PULL",sets:"3",reps:"12",load:"Moderate-heavy",tip:""},{name:"DB Floor Press",cat:"PUSH",sets:"3",reps:"10",load:"Light-moderate",tip:"Safer than bench for shoulder."},{name:"Hollow Body Hold",cat:"CORE",sets:"3",reps:"25 s",load:"Bodyweight",tip:""},{name:"Pallof Press",cat:"CORE",sets:"3",reps:"12 ea",load:"Band/cable",tip:""}]},
+  "2-3":{week:2,day:3,dayName:"Friday",title:"Strength + Accessory",accent:"#2e86ab",accentDim:"rgba(46,134,171,0.08)",intensity:"66–74%",note:"Add a little to squat and carries vs Week 1. Core work here transfers directly to your receiving position in the snatch.",exercises:[...SHOULDER_WU,{name:"Snatch from Hang",cat:"SNATCH",sets:"3",reps:"3",load:"17 kg (68%)",tip:""},{name:"Clean & Push Jerk",cat:"CLEAN",sets:"3",reps:"2+2",load:"23–25 kg (65–72%)",tip:""},{name:"Back Squat",cat:"SQUAT",sets:"4",reps:"5",load:"66–72% of BS",tip:""},{name:"DB Row",cat:"PULL",sets:"3",reps:"10 ea",load:"Heavy DBs",tip:""},{name:"Face Pull",cat:"PULL",sets:"2",reps:"15",load:"Cable/band",tip:""},{name:"DB Incline Press",cat:"PUSH",sets:"3",reps:"10",load:"Heavier than Wk1",tip:""},{name:"Tricep Pushdown",cat:"PUSH",sets:"2",reps:"15",load:"Cable/band",tip:"Elbow health + jerk lockout"},{name:"Bulgarian Split Squat",cat:"RECOMP",sets:"3",reps:"10 ea",load:"Light DBs",tip:""},{name:"Farmer's Carry",cat:"RECOMP",sets:"3",reps:"30 m",load:"Heavier than Wk1",tip:""},{name:"Ab Wheel Rollout",cat:"CORE",sets:"3",reps:"10",load:"Bodyweight",tip:""},{name:"Hanging Knee Raise",cat:"CORE",sets:"2",reps:"12",load:"Bodyweight",tip:"Control the swing."}]},
+  "3-1":{week:3,day:1,dayName:"Monday",title:"Full Snatch Intro",accent:"#c8a84b",accentDim:"rgba(200,168,75,0.1)",intensity:"65–75%",note:"Full snatch today. Start at 65% and only go up if the catch feels stable. Shoulder check in catch — any instability, drop back to power snatch.",exercises:[...SHOULDER_WU,{name:"Full Snatch",cat:"SNATCH",sets:"5",reps:"3",load:"16–19 kg (65→75%)",tip:"NEW: full lift. Start light. Check shoulder in catch."},{name:"OHS from Rack",cat:"SNATCH",sets:"4",reps:"3",load:"50–60% of snatch",tip:"Safer than snatch balance. Work depth and stability."},{name:"Snatch Pull on Riser",cat:"SNATCH",sets:"4",reps:"4",load:"21–23 kg (84–92%)",tip:""},{name:"Back Squat",cat:"SQUAT",sets:"4",reps:"5",load:"70–75% of BS",tip:""},{name:"Chest-Supported DB Row",cat:"PULL",sets:"3",reps:"10",load:"Heavy",tip:""},{name:"Pull-Up / Lat Pulldown",cat:"PULL",sets:"3",reps:"8",load:"BW / heavy",tip:""},{name:"Band Pull-Apart",cat:"PULL",sets:"2",reps:"20",load:"Band",tip:""},{name:"Seated DB Shoulder Press",cat:"PUSH",sets:"3",reps:"10",load:"Moderate",tip:""},{name:"Close-Grip Push-Up",cat:"PUSH",sets:"2",reps:"12",load:"Bodyweight",tip:"Tricep emphasis — helps jerk lockout"},{name:"Dead Bug",cat:"CORE",sets:"3",reps:"10 ea",load:"Bodyweight",tip:""},{name:"Pallof Press",cat:"CORE",sets:"3",reps:"12 ea",load:"Cable/band",tip:""},{name:"RDL",cat:"ACCESSORY",sets:"3",reps:"8",load:"Moderate-heavy",tip:""}]},
+  "3-2":{week:3,day:2,dayName:"Wednesday",title:"Split Jerk Intro",accent:"#c0392b",accentDim:"rgba(192,57,43,0.08)",intensity:"65–75%",note:"Split jerk introduced. Empty bar first to learn the foot pattern. Only add weight once the landing feels confident and shoulder is comfortable overhead.",exercises:[...SHOULDER_WU,{name:"Full Clean",cat:"CLEAN",sets:"5",reps:"3",load:"21–26 kg (60→74%)",tip:"Full squat catch. Confidence in the receive."},{name:"Split Jerk",cat:"JERK",sets:"5",reps:"2",load:"Empty bar → 21 kg",tip:"NEW: foot pattern first. Hold landing 2 sec."},{name:"Clean Pull",cat:"CLEAN",sets:"4",reps:"4",load:"30–32 kg (86–91%)",tip:""},{name:"Front Squat",cat:"SQUAT",sets:"4",reps:"4",load:"23–26 kg (65–74% C&J)",tip:""},{name:"Lat Pulldown",cat:"PULL",sets:"3",reps:"10",load:"Moderate-heavy",tip:""},{name:"Seated Row",cat:"PULL",sets:"3",reps:"12",load:"Moderate-heavy",tip:""},{name:"DB Floor Press",cat:"PUSH",sets:"3",reps:"10",load:"Moderate",tip:""},{name:"Tricep Pushdown",cat:"PUSH",sets:"2",reps:"15",load:"Cable/band",tip:""},{name:"Hollow Body Hold",cat:"CORE",sets:"3",reps:"30 s",load:"Bodyweight",tip:""},{name:"Pallof Press",cat:"CORE",sets:"3",reps:"12 ea",load:"Cable/band",tip:""},{name:"Good Morning",cat:"ACCESSORY",sets:"3",reps:"8",load:"Light",tip:""}]},
+  "3-3":{week:3,day:3,dayName:"Friday",title:"Full Complex Day",accent:"#2e86ab",accentDim:"rgba(46,134,171,0.08)",intensity:"67–76%",note:"First time doing full clean & split jerk complex. Light and smooth — the goal is connection between the lifts, not heavy weight.",exercises:[...SHOULDER_WU,{name:"Power Snatch + OHS (1+2)",cat:"SNATCH",sets:"4",reps:"1+2",load:"65–70%",tip:"1 power snatch into 2 OHS. Builds catch confidence."},{name:"Clean & Split Jerk",cat:"CLEAN",sets:"4",reps:"1+1",load:"65–72%",tip:"Full complex. Quality over weight."},{name:"Back Squat",cat:"SQUAT",sets:"4",reps:"4",load:"72–76% of BS",tip:""},{name:"DB Row",cat:"PULL",sets:"3",reps:"10 ea",load:"Heavy",tip:""},{name:"Face Pull + Ext Rotation",cat:"PULL",sets:"2",reps:"15",load:"Cable",tip:""},{name:"Pull-Up",cat:"PULL",sets:"2",reps:"max",load:"Bodyweight",tip:"Stop 1–2 reps before failure"},{name:"DB Incline Press",cat:"PUSH",sets:"3",reps:"10",load:"Moderate-heavy",tip:""},{name:"Tricep Overhead Extension",cat:"PUSH",sets:"2",reps:"12",load:"DB/cable",tip:"Elbow stability for jerk"},{name:"Bulgarian Split Squat",cat:"RECOMP",sets:"3",reps:"10 ea",load:"DBs",tip:""},{name:"Farmer's Carry",cat:"RECOMP",sets:"4",reps:"30 m",load:"Heavy",tip:""},{name:"Ab Wheel Rollout",cat:"CORE",sets:"3",reps:"10",load:"Bodyweight",tip:""},{name:"Hanging Knee Raise",cat:"CORE",sets:"2",reps:"12",load:"Bodyweight",tip:""}]},
+  "4-1":{week:4,day:1,dayName:"Monday",title:"Deload — Snatch",accent:"#27ae60",accentDim:"rgba(39,174,96,0.07)",intensity:"58–65% · Deload",note:"DELOAD WEEK. Drop all weights to 58–65%, remove one set from each movement. Light accessories only. Your body is adapting — do not skip this.",exercises:[...SHOULDER_WU,{name:"Full Snatch",cat:"SNATCH",sets:"3",reps:"2",load:"14–16 kg (58–64%)",tip:"Light and technical. Feel the positions."},{name:"OHS from Rack",cat:"SNATCH",sets:"3",reps:"3",load:"50% of snatch",tip:""},{name:"Snatch Pull",cat:"SNATCH",sets:"3",reps:"3",load:"18–20 kg (72–80%)",tip:""},{name:"Back Squat",cat:"SQUAT",sets:"3",reps:"5",load:"60–65% of BS",tip:""},{name:"Chest-Supported DB Row",cat:"PULL",sets:"2",reps:"12",load:"Light-moderate",tip:""},{name:"Seated DB Shoulder Press",cat:"PUSH",sets:"2",reps:"10",load:"Light",tip:""},{name:"Dead Bug",cat:"CORE",sets:"2",reps:"8 ea",load:"Bodyweight",tip:""}]},
+  "4-2":{week:4,day:2,dayName:"Wednesday",title:"Deload — Clean & Jerk",accent:"#27ae60",accentDim:"rgba(39,174,96,0.07)",intensity:"58–65% · Deload",note:"Easy session. Use it to refine the split jerk landing — light weight, perfect positions. No grinding.",exercises:[...SHOULDER_WU,{name:"Full Clean",cat:"CLEAN",sets:"3",reps:"2",load:"20–23 kg (57–66%)",tip:"Light and smooth"},{name:"Split Jerk",cat:"JERK",sets:"3",reps:"2",load:"58–63% of C&J",tip:"Landing position focus. Hold 2 sec."},{name:"Clean Pull",cat:"CLEAN",sets:"3",reps:"3",load:"26–28 kg (74–80%)",tip:""},{name:"Front Squat",cat:"SQUAT",sets:"3",reps:"3",load:"60–65% of C&J",tip:""},{name:"Lat Pulldown",cat:"PULL",sets:"2",reps:"10",load:"Light-moderate",tip:""},{name:"DB Floor Press",cat:"PUSH",sets:"2",reps:"10",load:"Light",tip:""},{name:"Hollow Body Hold",cat:"CORE",sets:"2",reps:"20 s",load:"Bodyweight",tip:""}]},
+  "4-3":{week:4,day:3,dayName:"Friday",title:"Deload — Strength",accent:"#27ae60",accentDim:"rgba(39,174,96,0.07)",intensity:"58–65% · Deload",note:"Easy Friday. Skip the carries. Move well, recover fully. You've earned the rest.",exercises:[...SHOULDER_WU,{name:"Full Snatch",cat:"SNATCH",sets:"3",reps:"2",load:"14–16 kg",tip:""},{name:"Clean & Split Jerk",cat:"CLEAN",sets:"3",reps:"1+1",load:"58–63%",tip:"Light — technique only"},{name:"Back Squat",cat:"SQUAT",sets:"3",reps:"5",load:"60–65% of BS",tip:""},{name:"DB Row",cat:"PULL",sets:"2",reps:"10 ea",load:"Light-moderate",tip:""},{name:"Push-Up",cat:"PUSH",sets:"2",reps:"10",load:"Bodyweight",tip:""},{name:"Bulgarian Split Squat",cat:"RECOMP",sets:"2",reps:"8 ea",load:"Bodyweight only",tip:""},{name:"Plank",cat:"CORE",sets:"2",reps:"30 s",load:"Bodyweight",tip:""}]},
+  "5-1":{week:5,day:1,dayName:"Monday",title:"Snatch — Doubles",accent:"#c8a84b",accentDim:"rgba(200,168,75,0.1)",intensity:"70–80%",note:"Doubles now. Both reps should have the same catch position. Try snatch balance only if shoulder is fully pain-free — otherwise stay on OHS from rack.",exercises:[...SHOULDER_WU,{name:"Full Snatch",cat:"SNATCH",sets:"6",reps:"2",load:"18–20 kg (70→80%)",tip:"Doubles. Identical catches."},{name:"Snatch Balance or OHS",cat:"SNATCH",sets:"4",reps:"3",load:"50–65% of snatch",tip:"SB only if shoulder 100%. OHS if any doubt."},{name:"Snatch Pull",cat:"SNATCH",sets:"4",reps:"3",load:"22–24 kg (88–96%)",tip:""},{name:"Back Squat",cat:"SQUAT",sets:"5",reps:"3",load:"Build to 80–82%",tip:"Top set = hard but technically clean."},{name:"Chest-Supported DB Row",cat:"PULL",sets:"4",reps:"10",load:"Heavy",tip:""},{name:"Pull-Up",cat:"PULL",sets:"3",reps:"6–8",load:"BW or +weight",tip:""},{name:"Face Pull",cat:"PULL",sets:"2",reps:"15",load:"Cable",tip:""},{name:"Seated DB Shoulder Press",cat:"PUSH",sets:"3",reps:"10",load:"Moderate-heavy",tip:""},{name:"Weighted Push-Up",cat:"PUSH",sets:"2",reps:"12",load:"Plate on back",tip:""},{name:"Dead Bug",cat:"CORE",sets:"3",reps:"12 ea",load:"Bodyweight",tip:""},{name:"Pallof Press",cat:"CORE",sets:"3",reps:"12 ea",load:"Cable",tip:""},{name:"Copenhagen Plank",cat:"CORE",sets:"2",reps:"25 s ea",load:"Bodyweight",tip:""},{name:"RDL",cat:"ACCESSORY",sets:"3",reps:"6",load:"Heavy",tip:""}]},
+  "5-2":{week:5,day:2,dayName:"Wednesday",title:"Clean & Jerk — Loaded",accent:"#c0392b",accentDim:"rgba(192,57,43,0.08)",intensity:"70–78%",note:"Loading the jerk with real weight now. Land and hold the split for 2 seconds before recovering. This builds confidence under load.",exercises:[...SHOULDER_WU,{name:"Full Clean",cat:"CLEAN",sets:"6",reps:"2",load:"25–28 kg (71→80%)",tip:""},{name:"Split Jerk",cat:"JERK",sets:"5",reps:"2",load:"25–27 kg (71–77%)",tip:"Hold landing 2 sec. Build confidence."},{name:"Clean Pull",cat:"CLEAN",sets:"4",reps:"3",load:"33–35 kg (94–100%)",tip:""},{name:"Front Squat",cat:"SQUAT",sets:"4",reps:"3",load:"27–29 kg (77–83% C&J)",tip:""},{name:"Lat Pulldown",cat:"PULL",sets:"3",reps:"10",load:"Heavy",tip:""},{name:"Seated Cable Row",cat:"PULL",sets:"3",reps:"10",load:"Heavy",tip:""},{name:"Face Pull",cat:"PULL",sets:"2",reps:"15",load:"Cable",tip:""},{name:"DB Floor Press",cat:"PUSH",sets:"3",reps:"10",load:"Moderate-heavy",tip:""},{name:"Tricep Pushdown",cat:"PUSH",sets:"2",reps:"15",load:"Cable",tip:""},{name:"Hollow Body Hold",cat:"CORE",sets:"3",reps:"35 s",load:"Bodyweight",tip:""},{name:"Hanging Knee Raise",cat:"CORE",sets:"3",reps:"12",load:"Bodyweight",tip:""},{name:"Good Morning",cat:"ACCESSORY",sets:"3",reps:"6",load:"Moderate",tip:""}]},
+  "5-3":{week:5,day:3,dayName:"Friday",title:"Strength Peak A",accent:"#2e86ab",accentDim:"rgba(46,134,171,0.08)",intensity:"72–80%",note:"Strong session. Split squat and carries are your primary recomp drivers at 57–58 kg. Don't rush through them.",exercises:[...SHOULDER_WU,{name:"Full Snatch",cat:"SNATCH",sets:"4",reps:"2",load:"72–76%",tip:"Technical review of the week"},{name:"Clean & Split Jerk",cat:"CLEAN",sets:"4",reps:"1+1",load:"74–80%",tip:"Best technical reps of the week"},{name:"Back Squat",cat:"SQUAT",sets:"5",reps:"3",load:"77–82% of BS",tip:""},{name:"DB Row",cat:"PULL",sets:"4",reps:"10 ea",load:"Heavy",tip:""},{name:"Pull-Up",cat:"PULL",sets:"3",reps:"max",load:"Bodyweight",tip:"Stop 1–2 reps before failure"},{name:"DB Incline Press",cat:"PUSH",sets:"3",reps:"10",load:"Moderate-heavy",tip:""},{name:"Tricep Overhead Extension",cat:"PUSH",sets:"2",reps:"12",load:"DB",tip:""},{name:"Bulgarian Split Squat",cat:"RECOMP",sets:"4",reps:"8 ea",load:"DBs — challenging",tip:""},{name:"Farmer's Carry",cat:"RECOMP",sets:"4",reps:"40 m",load:"Heavy",tip:""},{name:"Ab Wheel Rollout",cat:"CORE",sets:"3",reps:"12",load:"Bodyweight",tip:""},{name:"Hanging Knee Raise",cat:"CORE",sets:"2",reps:"12",load:"Bodyweight",tip:""},{name:"Hyperextension",cat:"ACCESSORY",sets:"3",reps:"12",load:"BW or light plate",tip:""}]},
+  "6-1":{week:6,day:1,dayName:"Monday",title:"Snatch — Peak Week",accent:"#c8a84b",accentDim:"rgba(200,168,75,0.1)",intensity:"74–82% · Hard cap",note:"Peak week. Cap at 82% — no exceptions, no ego lifts. Focus on powerful, masterful reps. Quality is the only goal.",exercises:[...SHOULDER_WU,{name:"Full Snatch",cat:"SNATCH",sets:"6",reps:"2",load:"19–20 kg (76→82%)",tip:"Both reps sharp. Cap at 82%."},{name:"Snatch Balance or OHS",cat:"SNATCH",sets:"4",reps:"2",load:"62–70% of snatch",tip:""},{name:"Snatch Pull",cat:"SNATCH",sets:"4",reps:"3",load:"23–25 kg (92–100%)",tip:""},{name:"Back Squat",cat:"SQUAT",sets:"4",reps:"3",load:"80–82% of BS",tip:"Peak back squat. Technical ceiling only."},{name:"Chest-Supported DB Row",cat:"PULL",sets:"4",reps:"10",load:"Heaviest yet",tip:""},{name:"Pull-Up",cat:"PULL",sets:"3",reps:"6",load:"BW + weight if able",tip:""},{name:"Face Pull",cat:"PULL",sets:"2",reps:"15",load:"Cable",tip:""},{name:"Seated DB Shoulder Press",cat:"PUSH",sets:"3",reps:"10",load:"Heavy",tip:""},{name:"Close-Grip Push-Up",cat:"PUSH",sets:"2",reps:"15",load:"Bodyweight",tip:""},{name:"Dead Bug",cat:"CORE",sets:"3",reps:"12 ea",load:"Bodyweight",tip:""},{name:"Pallof Press",cat:"CORE",sets:"3",reps:"12 ea",load:"Cable",tip:""},{name:"Copenhagen Plank",cat:"CORE",sets:"2",reps:"30 s ea",load:"Bodyweight",tip:""},{name:"RDL",cat:"ACCESSORY",sets:"3",reps:"5",load:"Heaviest yet",tip:""}]},
+  "6-2":{week:6,day:2,dayName:"Wednesday",title:"C&J — Peak Week",accent:"#c0392b",accentDim:"rgba(192,57,43,0.08)",intensity:"74–82%",note:"Best C&J session of the block. Hold every jerk landing for 2 seconds. The clean pull will feel heavy — it should.",exercises:[...SHOULDER_WU,{name:"Full Clean",cat:"CLEAN",sets:"6",reps:"2",load:"26–29 kg (74→83%)",tip:""},{name:"Split Jerk",cat:"JERK",sets:"5",reps:"2",load:"26–29 kg (74–83%)",tip:"Heaviest jerk of the block. Hold the landing."},{name:"Clean Pull",cat:"CLEAN",sets:"4",reps:"3",load:"34–36 kg (97–103%)",tip:""},{name:"Front Squat",cat:"SQUAT",sets:"4",reps:"2",load:"28–30 kg (80–86% C&J)",tip:""},{name:"Lat Pulldown",cat:"PULL",sets:"4",reps:"8",load:"Heavy",tip:""},{name:"Seated Cable Row",cat:"PULL",sets:"3",reps:"10",load:"Heavy",tip:""},{name:"Face Pull",cat:"PULL",sets:"2",reps:"15",load:"Cable",tip:""},{name:"DB Floor Press",cat:"PUSH",sets:"3",reps:"10",load:"Heavy",tip:""},{name:"Tricep Pushdown",cat:"PUSH",sets:"2",reps:"15",load:"Cable",tip:""},{name:"Hollow Body Hold",cat:"CORE",sets:"3",reps:"40 s",load:"Bodyweight",tip:""},{name:"Hanging Knee Raise",cat:"CORE",sets:"3",reps:"15",load:"Bodyweight",tip:""},{name:"Good Morning",cat:"ACCESSORY",sets:"3",reps:"5",load:"Moderate-heavy",tip:""}]},
+  "6-3":{week:6,day:3,dayName:"Friday",title:"Strength Peak B",accent:"#2e86ab",accentDim:"rgba(46,134,171,0.08)",intensity:"76–82%",note:"Peak session of the block. After this, take a full deload week. Note your working weights — they'll be your new starting point.",exercises:[...SHOULDER_WU,{name:"Full Snatch",cat:"SNATCH",sets:"4",reps:"2",load:"76–80%",tip:""},{name:"Clean & Split Jerk",cat:"CLEAN",sets:"4",reps:"1+1",load:"78–82%",tip:"Best reps of the entire block"},{name:"Back Squat",cat:"SQUAT",sets:"5",reps:"3",load:"80–82% of BS",tip:"Peak back squat of the program"},{name:"DB Row",cat:"PULL",sets:"4",reps:"8 ea",load:"Heaviest yet",tip:""},{name:"Pull-Up",cat:"PULL",sets:"3",reps:"max",load:"BW + weight if able",tip:""},{name:"DB Incline Press",cat:"PUSH",sets:"3",reps:"10",load:"Heaviest yet",tip:""},{name:"Tricep Overhead Extension",cat:"PUSH",sets:"2",reps:"12",load:"Heavy DB",tip:""},{name:"Bulgarian Split Squat",cat:"RECOMP",sets:"4",reps:"8 ea",load:"Heaviest yet",tip:""},{name:"Farmer's Carry",cat:"RECOMP",sets:"4",reps:"40 m",load:"Heaviest yet",tip:""},{name:"Ab Wheel Rollout",cat:"CORE",sets:"3",reps:"12",load:"Bodyweight",tip:""},{name:"Hanging Knee Raise",cat:"CORE",sets:"2",reps:"15",load:"Bodyweight",tip:""},{name:"Hyperextension",cat:"ACCESSORY",sets:"3",reps:"12",load:"Light plate",tip:""}]},
+};
+
+const WEEK_META = [
+  {w:1,color:"gold", label:"WEEK 1",days:["Mon","Wed","Fri"],subtitles:["Snatch Day","Clean & Jerk","Strength+Acc"]},
+  {w:2,color:"gold", label:"WEEK 2",days:["Mon","Wed","Fri"],subtitles:["Snatch Day","Clean & Jerk","Strength+Acc"]},
+  {w:3,color:"red",  label:"WEEK 3",days:["Mon","Wed","Fri"],subtitles:["Full Snatch↑","Split Jerk↑","Full Complex"]},
+  {w:4,color:"green",label:"WEEK 4",days:["Mon","Wed","Fri"],subtitles:["Deload ⬇","Deload ⬇","Deload ⬇"],deload:true},
+  {w:5,color:"blue", label:"WEEK 5",days:["Mon","Wed","Fri"],subtitles:["Doubles","C&J Load","Strength A"]},
+  {w:6,color:"red",  label:"WEEK 6",days:["Mon","Wed","Fri"],subtitles:["Peak Mon","Peak Wed","Peak Fri"]},
+];
+
+const LIFTS = [
+  {name:"Snatch (kg)",           color:"#c8a84b"},
+  {name:"Clean & Jerk (kg)",     color:"#c0392b"},
+  {name:"Back Squat (kg)",       color:"#2e86ab"},
+  {name:"Front Squat (kg)",      color:"#1a5f7a"},
+  {name:"Snatch Pull (kg)",      color:"#2d6a2d"},
+  {name:"Clean Pull (kg)",       color:"#8a7a00"},
+  {name:"Push Press/Jerk (kg)",  color:"#8e44ad"},
+  {name:"DB Row (kg)",           color:"#1abc9c"},
+  {name:"DB Shoulder Press (kg)",color:"#e67e22"},
+];
+
+// Days of the week for activity tab
+const DAY_NAMES = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+// Activity week: Sun–Sat. Gym = Mon(1)/Wed(3)/Fri(5). Run = Sat(6). Steps = every day.
+
+// ══════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════
+let currentSession = null;
+let activeActivityWeek = 0; // 0 = current week
+let state = {done:{}, inputs:{}, progress:{}, act:{}};
+
+function loadState(){
+  try{ const s = JSON.parse(localStorage.getItem('oly_v4')||'null'); if(s) state=s; }catch(e){}
+}
+function saveState(){
+  try{ localStorage.setItem('oly_v4', JSON.stringify(state)); }catch(e){}
+}
+function saveAct(key, val){
+  if(!state.act) state.act={};
+  state.act[key] = val;
+  saveState();
+}
+function getAct(key){ return (state.act||{})[key]||''; }
+
+// ── Light mode ──────────────────────────────────────────
+function loadTheme(){
+  if(localStorage.getItem('oly_light')==='1') applyLight(true);
+}
+function applyLight(on){
+  document.body.classList.toggle('light', on);
+  const icon = on ? '🌙' : '☀️';
+  ['mode-btn','mode-btn-act','mode-btn-prog'].forEach(id=>{
+    const el=document.getElementById(id); if(el) el.textContent=icon;
+  });
+}
+function toggleMode(){
+  const isLight = document.body.classList.toggle('light');
+  localStorage.setItem('oly_light', isLight ? '1' : '0');
+  applyLight(isLight);
+}
+
+// ══════════════════════════════════════════════════════════
+// HOME
+// ══════════════════════════════════════════════════════════
+function buildHome(){
+  const list=document.getElementById('weeks-list');
+  list.innerHTML='';
+  let doneCount=0;
+  const total=18;
+  WEEK_META.forEach(wm=>{
+    const row=document.createElement('div');
+    row.className='week-row'+(wm.deload?' deload':'');
+    const lc=document.createElement('div'); lc.className='week-label-col';
+    const wn=document.createElement('div'); wn.className=`week-num ${wm.color}`; wn.textContent=wm.label;
+    lc.appendChild(wn);
+    const dc=document.createElement('div'); dc.className='days-cols';
+    const acMap={gold:'#c8a84b',red:'#c0392b',green:'#27ae60',blue:'#2e86ab'};
+    const ac=acMap[wm.color]||'#c8a84b';
+    [1,2,3].forEach((d,i)=>{
+      const key=`${wm.w}-${d}`;
+      const isDone=!!state.done[key];
+      if(isDone) doneCount++;
+      const btn=document.createElement('button');
+      btn.className='day-btn'+(isDone?' done':'');
+      btn.innerHTML=`<span class="day-btn-day">${wm.days[i]}</span><span class="day-btn-title">${wm.subtitles[i]}</span><span class="day-btn-accent" style="background:${ac}"></span>`;
+      btn.onclick=()=>openSession(key);
+      dc.appendChild(btn);
+    });
+    row.appendChild(lc); row.appendChild(dc);
+    list.appendChild(row);
+  });
+  document.getElementById('done-count').textContent=doneCount;
+  document.getElementById('home-progress').style.width=Math.round((doneCount/total)*100)+'%';
+  // streak: count consecutive weeks with all 3 gym days done
+  let streak=0;
+  for(let w=1;w<=6;w++){
+    if(state.done[`${w}-1`]&&state.done[`${w}-2`]&&state.done[`${w}-3`]) streak++;
+    else break;
+  }
+  document.getElementById('streak-count').textContent=streak;
+}
+
+// ══════════════════════════════════════════════════════════
+// SESSION
+// ══════════════════════════════════════════════════════════
+function openSession(key){
+  currentSession=key;
+  const s=SESSIONS[key]; if(!s) return;
+  document.getElementById('s-week-tag').textContent=`Week ${s.week} · Day ${s.day}`;
+  document.getElementById('s-title').textContent=s.title;
+  document.getElementById('s-title').style.color=s.accent;
+  document.getElementById('s-focus').textContent=s.dayName;
+  const chip=document.getElementById('s-chip');
+  chip.textContent=s.intensity; chip.style.borderColor=s.accent; chip.style.color=s.accent;
+  document.getElementById('s-note').textContent=s.note;
+  document.getElementById('s-note').style.borderLeftColor=s.accent;
+  document.getElementById('s-note').style.background=s.accentDim;
+  const btn=document.getElementById('done-btn');
+  if(state.done[key]){btn.textContent='✓ SESSION COMPLETE';btn.style.background='#27ae60';}
+  else{btn.textContent='MARK SESSION DONE ✓';btn.style.background='';}
+  buildExerciseList(s,key);
+  document.getElementById('session-scroll').scrollTop=0;
+  showScreen('session');
+  document.getElementById('bottom-nav').style.display='none';
+}
+function buildExerciseList(s,key){
+  const list=document.getElementById('exercise-list');
+  list.innerHTML='';
+  const inputs=state.inputs[key]||{};
+  let lastCat=null;
+  s.exercises.forEach((ex,i)=>{
+    if(ex.cat!==lastCat){
+      const d=document.createElement('div'); d.className='cat-divider';
+      d.innerHTML=`<span class="cat-pill cat-${ex.cat}">${ex.cat}</span><span class="cat-line"></span>`;
+      list.appendChild(d); lastCat=ex.cat;
+    }
+    const card=document.createElement('div');
+    card.className=`ex-card cat-${ex.cat}-card`;
+    const wv=inputs[`w_${i}`]||''; const nv=inputs[`n_${i}`]||'';
+    card.innerHTML=`
+      <div class="ex-top">
+        <div class="ex-name">${ex.name}</div>
+        ${ex.tip?`<div class="ex-tip">${ex.tip}</div>`:''}
+        <div class="ex-prescribed">
+          <div class="ex-pill"><span class="ex-pill-label">Sets</span><span class="ex-pill-val">${ex.sets}</span></div>
+          <div class="ex-pill"><span class="ex-pill-label">Reps</span><span class="ex-pill-val ${ex.reps.length>4?'small':''}">${ex.reps}</span></div>
+          <div class="ex-pill" style="flex:1"><span class="ex-pill-label">Prescribed</span><div class="ex-load-tag">${ex.load}</div></div>
+        </div>
+      </div>
+      <div class="ex-input-row">
+        <div class="ex-input-group">
+          <div class="ex-input-label">Weight used</div>
+          <input class="ex-input" type="number" inputmode="decimal" placeholder="kg" value="${wv}" data-idx="${i}" data-field="w" oninput="saveInput(this)">
+        </div>
+        <div class="ex-input-group">
+          <div class="ex-input-label">Notes / RPE</div>
+          <input class="ex-notes-input" type="text" placeholder="e.g. RPE 7" value="${nv}" data-idx="${i}" data-field="n" oninput="saveInput(this)">
+        </div>
+      </div>`;
+    list.appendChild(card);
+  });
+}
+function saveInput(el){
+  const key=currentSession;
+  if(!state.inputs[key]) state.inputs[key]={};
+  state.inputs[key][`${el.dataset.field}_${el.dataset.idx}`]=el.value;
+  saveState();
+}
+function markDone(){
+  state.done[currentSession]=true; saveState();
+  const btn=document.getElementById('done-btn');
+  btn.textContent='✓ SESSION COMPLETE'; btn.style.background='#27ae60';
+  showToast('Session logged! 💪');
+}
+function goHome(){
+  showScreen('home');
+  document.getElementById('bottom-nav').style.display='flex';
+  buildHome();
+}
+
+// ══════════════════════════════════════════════════════════
+// ACTIVITY
+// ══════════════════════════════════════════════════════════
+
+// Get ISO week number for a date
+function getWeekKey(date){
+  const d=new Date(date); d.setHours(0,0,0,0);
+  d.setDate(d.getDate()+3-(d.getDay()+6)%7);
+  const wk=new Date(d.getFullYear(),0,4);
+  return `${d.getFullYear()}-W${String(1+Math.round(((d-wk)/86400000-(3-(wk.getDay()+6)%7))/7)).padStart(2,'0')}`;
+}
+
+// Get the Sunday of the current week
+function getWeekStart(offset=0){
+  const now=new Date();
+  const sun=new Date(now);
+  sun.setDate(now.getDate()-now.getDay()+offset*7);
+  sun.setHours(0,0,0,0);
+  return sun;
+}
+
+function dateKey(d){
+  const y=d.getFullYear(), m=String(d.getMonth()+1).padStart(2,'0'), day=String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+}
+
+function buildActivityTab(){
+  buildWeekSwitcher();
+  buildWeekSummary();
+  buildActivityDays();
+}
+
+function buildWeekSwitcher(){
+  const sw=document.getElementById('week-switcher');
+  sw.innerHTML='';
+  [-3,-2,-1,0].forEach(offset=>{
+    const start=getWeekStart(offset);
+    const label = offset===0 ? 'This week' : offset===-1 ? 'Last week' :
+      start.toLocaleDateString('en',{month:'short',day:'numeric'});
+    const btn=document.createElement('button');
+    btn.className='wsw-btn'+(offset===activeActivityWeek?' active':'');
+    btn.textContent=label;
+    btn.onclick=()=>{ activeActivityWeek=offset; buildActivityTab(); };
+    sw.appendChild(btn);
+  });
+}
+
+function buildWeekSummary(){
+  const container=document.getElementById('week-summary');
+  container.innerHTML='';
+  const start=getWeekStart(activeActivityWeek);
+  // Show Mon→Sun: [1,2,3,4,5,6,7] offsets from Sunday = Mon..Sun
+  for(let i=1;i<=7;i++){
+    const d=new Date(start); d.setDate(start.getDate()+i);
+    const dk=dateKey(d);
+    const cell=document.createElement('div'); cell.className='wsum-cell';
+    const dayLabel=document.createElement('div'); dayLabel.className='wsum-day'; dayLabel.textContent=DAY_NAMES[d.getDay()];
+    const dot=document.createElement('div'); dot.className='wsum-dot';
+    // determine dot type
+    const isGymDay=(d.getDay()===1||d.getDay()===3||d.getDay()===5);
+    const isRunDay=d.getDay()===6;
+    const gymDone=getAct(`gym_done_${dk}`)==='1';
+    const runDone=getAct(`run_done_${dk}`)==='1';
+    const steps=parseInt(getAct(`steps_${dk}`)||'0');
+    if(gymDone) dot.classList.add('gym');
+    else if(runDone) dot.classList.add('run');
+    else if(steps>=10000) dot.classList.add('steps');
+    cell.appendChild(dayLabel); cell.appendChild(dot);
+    container.appendChild(cell);
+  }
+}
+
+function buildActivityDays(){
+  const container=document.getElementById('activity-scroll');
+  container.innerHTML='';
+  const start=getWeekStart(activeActivityWeek);
+  const todayKey=dateKey(new Date());
+  // Mon=+1 through Sun=+7
+  for(let i=1;i<=7;i++){
+    const d=new Date(start); d.setDate(start.getDate()+i);
+    const dk=dateKey(d);
+    const dow=d.getDay(); // 0=Sun,1=Mon,2=Tue,3=Wed,4=Thu,5=Fri,6=Sat
+    const isGym=(dow===1||dow===3||dow===5);
+    const isRun=(dow===6);
+    const isToday=(dk===todayKey);
+
+    const stepsVal=getAct('steps_'+dk)||'';
+    const stepNum=parseInt(stepsVal)||0;
+    const pct=Math.min(stepNum/10000,1);
+    const circ=(2*Math.PI*26).toFixed(2);
+    const offset=(2*Math.PI*26*(1-pct)).toFixed(2);
+
+    let badgeClass='badge-rest', badgeText='Rest / Walk';
+    if(isGym){ badgeClass='badge-gym'; badgeText='🏋️ Gym'; }
+    else if(isRun){ badgeClass='badge-run'; badgeText='🏃 Run Day'; }
+
+    const todayStyle=isToday?'border:1px solid var(--gold)':'';
+    const hdrStyle=isToday?'background:rgba(200,168,75,0.08)':'';
+    const todayTag=isToday?'<span style="font-size:10px;color:var(--gold);font-weight:600"> TODAY</span>':'';
+
+    // Gym extras
+    const gymDone=getAct('gym_done_'+dk)==='1';
+    const gymNote=getAct('gym_note_'+dk)||'';
+    const gymSection=isGym?`
+      <div class="act-log-row" style="border-top:1px solid var(--border)">
+        <div class="act-log-label">🏋️ Gym done?</div>
+        <div style="flex:1;display:flex;align-items:center;padding:10px 12px;font-size:12px;color:var(--fg2)">Mark done on Program tab</div>
+        <button class="tick-btn${gymDone?' ticked':''}" onclick="toggleGymTick('${dk}')">✓</button>
+      </div>
+      <div class="act-log-row">
+        <div class="act-log-label">📝 Notes</div>
+        <input class="act-log-input" type="text" placeholder="How did it feel?" value="${gymNote}" data-key="gym_note_${dk}" oninput="onActInput(this)">
+      </div>`:'';
+
+    // Run extras
+    const runDone=getAct('run_done_'+dk)==='1';
+    const runDist=getAct('run_dist_'+dk)||'';
+    const runTime=getAct('run_time_'+dk)||'';
+    const runPace=getAct('run_pace_'+dk)||'';
+    const runNote=getAct('run_note_'+dk)||'';
+    const runSection=isRun?`
+      <div class="act-log-row" style="border-top:1px solid var(--border)">
+        <div class="act-log-label">🏃 Run done?</div>
+        <div style="flex:1;display:flex;align-items:center;padding:10px 12px;font-size:12px;color:var(--fg2)">Goal: 5 km easy pace</div>
+        <button class="tick-btn${runDone?' ticked':''}" onclick="toggleRunTick('${dk}')">✓</button>
+      </div>
+      <div class="run-stats">
+        <div class="run-stat-cell">
+          <span class="run-stat-label">Distance</span>
+          <input class="run-stat-input" type="number" inputmode="decimal" placeholder="5.0" value="${runDist}" data-key="run_dist_${dk}" oninput="onActInput(this)">
+          <span class="run-stat-unit">km</span>
+        </div>
+        <div class="run-stat-cell">
+          <span class="run-stat-label">Time</span>
+          <input class="run-stat-input" type="text" placeholder="35:00" value="${runTime}" data-key="run_time_${dk}" oninput="onActInput(this)" style="font-size:14px">
+          <span class="run-stat-unit">mm:ss</span>
+        </div>
+        <div class="run-stat-cell">
+          <span class="run-stat-label">Pace</span>
+          <input class="run-stat-input" type="text" placeholder="7:00" value="${runPace}" data-key="run_pace_${dk}" oninput="onActInput(this)" style="font-size:14px">
+          <span class="run-stat-unit">min/km</span>
+        </div>
+      </div>
+      <div class="act-log-row">
+        <div class="act-log-label">📝 Notes</div>
+        <input class="act-log-input" type="text" placeholder="How did it feel?" value="${runNote}" data-key="run_note_${dk}" oninput="onActInput(this)">
+      </div>`:'';
+
+    // Walk note for non-gym non-run days
+    const walkVal=getAct('walk_'+dk)||'';
+    const walkSection=(!isGym&&!isRun)?`
+      <div class="act-log-row" style="border-top:1px solid var(--border)">
+        <div class="act-log-label">📝 Notes</div>
+        <input class="act-log-input" type="text" placeholder="Walk, tennis, rest..." value="${walkVal}" data-key="walk_${dk}" oninput="onActInput(this)">
+      </div>`:'';
+
+    const card=document.createElement('div');
+    card.className='day-card';
+    card.style.cssText=todayStyle;
+    card.innerHTML=`
+      <div class="day-card-header" style="${hdrStyle}">
+        <div>
+          <div class="day-card-name">${DAY_NAMES[dow]}${todayTag}</div>
+          <div class="day-card-date">${d.toLocaleDateString('en',{month:'short',day:'numeric'})}</div>
+        </div>
+        <span class="day-card-badge ${badgeClass}">${badgeText}</span>
+      </div>
+      <div class="steps-section">
+        <div class="steps-display">
+          <div class="steps-ring-wrap">
+            <svg width="60" height="60" viewBox="0 0 60 60">
+              <circle class="steps-ring-bg" cx="30" cy="30" r="26"/>
+              <circle class="steps-ring-fill" cx="30" cy="30" r="26" stroke-dasharray="${circ}" stroke-dashoffset="${offset}"/>
+            </svg>
+            <div class="steps-ring-text">${pct>=1?'✓':Math.round(pct*100)+'%'}</div>
+          </div>
+          <div class="steps-info">
+            <div class="steps-big" id="steps-big-${dk}">${stepNum>0?stepNum.toLocaleString():'–'}</div>
+            <div class="steps-goal">Goal: 10,000 steps</div>
+          </div>
+        </div>
+        <div class="act-log-row">
+          <div class="act-log-label">👟 Steps</div>
+          <input class="act-log-input" type="number" inputmode="numeric" placeholder="e.g. 8500"
+            value="${stepsVal}" data-key="steps_${dk}" oninput="onActInput(this);updateStepsDisplay('${dk}',this.value)">
+          <div class="act-log-unit">steps</div>
+        </div>
+        <div class="act-tick">
+          <span class="act-tick-label">🚶 10k steps goal hit?</span>
+          <button class="tick-btn${stepNum>=10000?' ticked':''}" id="steps-tick-${dk}" onclick="tickSteps('${dk}')">✓</button>
+        </div>
+      </div>
+      ${gymSection}${runSection}${walkSection}`;
+
+    container.appendChild(card);
+  }
+}
+
+
+function updateStepsDisplay(dk, val){
+  const n=parseInt(val)||0;
+  const el=document.getElementById(`steps-big-${dk}`);
+  if(el) el.textContent=n>0?n.toLocaleString():'–';
+  const tick=document.getElementById(`steps-tick-${dk}`);
+  if(tick){ tick.classList.toggle('ticked',n>=10000); }
+  buildWeekSummary();
+}
+
+function tickSteps(dk){
+  const inp=document.querySelector(`[data-key="steps_${dk}"]`);
+  if(!inp) return;
+  const current=parseInt(inp.value)||0;
+  if(current<10000){ inp.value=10000; onActInput(inp); updateStepsDisplay(dk,'10000'); }
+}
+
+function toggleGymTick(dk){
+  const cur=getAct(`gym_done_${dk}`);
+  const nxt=cur==='1'?'0':'1';
+  saveAct(`gym_done_${dk}`,nxt);
+  const btn=document.getElementById(`gym-tick-${dk}`);
+  if(btn) btn.classList.toggle('ticked',nxt==='1');
+  buildWeekSummary();
+  if(nxt==='1') showToast('Gym logged! 💪');
+}
+function toggleRunTick(dk){
+  const cur=getAct(`run_done_${dk}`);
+  const nxt=cur==='1'?'0':'1';
+  saveAct(`run_done_${dk}`,nxt);
+  const btn=document.getElementById(`run-tick-${dk}`);
+  if(btn) btn.classList.toggle('ticked',nxt==='1');
+  buildWeekSummary();
+  if(nxt==='1') showToast('Run logged! 🏃');
+}
+function onActInput(el){
+  saveAct(el.dataset.key, el.value);
+  buildWeekSummary();
+}
+
+// ══════════════════════════════════════════════════════════
+// PROGRESS
+// ══════════════════════════════════════════════════════════
+function buildProgress(){
+  const c=document.getElementById('lift-tracker'); c.innerHTML='';
+  const progress=state.progress||{};
+
+  // ── Section label: Lifts ──
+  const liftLabel=document.createElement('div');
+  liftLabel.style.cssText='font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);padding:4px 0 12px;font-family:DM Sans,sans-serif;';
+  liftLabel.textContent='Gym Lifts';
+  c.appendChild(liftLabel);
+
+  LIFTS.forEach((lift,li)=>{
+    const row=document.createElement('div'); row.className='tracker-row';
+    const nr=document.createElement('div'); nr.className='tracker-lift-name';
+    nr.innerHTML=`<div class="tracker-lift-dot" style="background:${lift.color}"></div>${lift.name}`;
+    const wg=document.createElement('div'); wg.className='tracker-weeks';
+    for(let w=1;w<=6;w++){
+      const cell=document.createElement('div'); cell.className='tracker-week-cell';
+      const sk=`l${li}_w${w}`; const val=progress[sk]||'';
+      cell.innerHTML=`<div class="tracker-wk-label">Wk ${w}</div>
+        <input class="tracker-wk-input" type="number" inputmode="decimal" placeholder="—"
+          value="${val}" data-key="${sk}" oninput="saveProgress(this)"
+          style="border-top-color:${lift.color}">`;
+      wg.appendChild(cell);
+    }
+    row.appendChild(nr); row.appendChild(wg); c.appendChild(row);
+    const d=document.createElement('div'); d.className='tracker-divider'; c.appendChild(d);
+  });
+
+  // ── Section label: Saturday Runs ──
+  const runLabel=document.createElement('div');
+  runLabel.style.cssText='font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);padding:16px 0 12px;font-family:DM Sans,sans-serif;';
+  runLabel.textContent='🏃 Saturday Runs';
+  c.appendChild(runLabel);
+
+  const RUN_ROWS=[
+    {name:'Distance (km)', color:'#27ae60', field:'run_dist', type:'number', placeholder:'5.0'},
+    {name:'Time (mm:ss)',   color:'#1abc9c', field:'run_time', type:'text',   placeholder:'35:00'},
+    {name:'Avg Pace (min/km)', color:'#2e86ab', field:'run_pace', type:'text', placeholder:'7:00'},
+  ];
+
+  // Header row showing which Saturday each week falls on
+  const hdr=document.createElement('div');
+  hdr.style.cssText='display:grid;grid-template-columns:1fr repeat(6,1fr);gap:3px;margin-bottom:4px;';
+  hdr.innerHTML='<div></div>';
+  for(let w=1;w<=6;w++){
+    // Find the Saturday of week w (programme started this week = week 1)
+    // Just label by week number; exact date is unknown so keep it simple
+    const wk=document.createElement('div');
+    wk.style.cssText='font-size:8px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);text-align:center;font-family:DM Sans,sans-serif;';
+    wk.textContent=`Wk ${w}`;
+    hdr.appendChild(wk);
+  }
+  c.appendChild(hdr);
+
+  RUN_ROWS.forEach((rr,ri)=>{
+    const row=document.createElement('div'); row.className='tracker-row'; row.style.marginBottom='14px';
+    const nr=document.createElement('div'); nr.className='tracker-lift-name';
+    nr.innerHTML=`<div class="tracker-lift-dot" style="background:${rr.color}"></div>${rr.name}`;
+    const wg=document.createElement('div'); wg.className='tracker-weeks';
+    for(let w=1;w<=6;w++){
+      const cell=document.createElement('div'); cell.className='tracker-week-cell';
+      const sk=`run_prog_${rr.field}_w${w}`;
+      const val=progress[sk]||'';
+      const inp=document.createElement('input');
+      inp.className='tracker-wk-input';
+      inp.type=rr.type; inp.inputMode=rr.type==='number'?'decimal':'text';
+      inp.placeholder=rr.placeholder; inp.value=val;
+      inp.dataset.key=sk;
+      inp.style.cssText=`border-top-color:${rr.color};font-size:${rr.type==='text'?'12px':'15px'}`;
+      inp.oninput=function(){ saveProgress(this); };
+      const wkLabel=document.createElement('div'); wkLabel.className='tracker-wk-label'; wkLabel.textContent=`Sat ${w}`;
+      cell.appendChild(wkLabel); cell.appendChild(inp);
+      wg.appendChild(cell);
+    }
+    row.appendChild(nr); row.appendChild(wg); c.appendChild(row);
+    if(ri<RUN_ROWS.length-1){ const d=document.createElement('div'); d.className='tracker-divider'; c.appendChild(d); }
+  });
+}
+function saveProgress(el){
+  if(!state.progress) state.progress={};
+  state.progress[el.dataset.key]=el.value; saveState();
+}
+
+// ══════════════════════════════════════════════════════════
+// NAV
+// ══════════════════════════════════════════════════════════
+function showTab(id, btn){
+  showScreen(id);
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(id==='home') buildHome();
+  if(id==='activity') buildActivityTab();
+  if(id==='progress') buildProgress();
+}
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ══════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════
+loadState();
+loadTheme();
+buildHome();
+</script>
+</body>
+</html>
